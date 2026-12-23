@@ -1,0 +1,71 @@
+# ============================================
+#  استرجاع الرقم الأصلي س من الناتج والإزاحة الثابتة ص
+#  طريقتان: الهندسية (من لوحة الأرقام) والجبرية (س=(أ+ب)/2)
+# ============================================
+
+# 1) الهندسة: لوحة الأرقام كإحداثيات (صف، عمود)
+KEYPAD = {
+    '1': (0,0), '2': (0,1), '3': (0,2),
+    '4': (1,0), '5': (1,1), '6': (1,2),
+    '7': (2,0), '8': (2,1), '9': (2,2),
+    '0': (3,1),   # الصف الرابع (الحافة السفلية)
+}
+POS_TO_DIGIT = {v: k for k, v in KEYPAD.items()}
+
+# ص الثابتة مشتقة من الشبكة: بين صفين = 3، بين عمودين = 1
+ROW_STEP, COL_STEP = 3, 1
+MOVE = {'U': (-1, 0), 'D': (1, 0), 'L': (0, -1), 'R': (0, 1)}
+
+
+def shift_forward(digit, direction, step=1):
+    """س + ص: إزاحة الرقم بالاتجاه والخطوة وإرجاع الناتج (None إن خرج من اللوحة)."""
+    r, c = KEYPAD[digit]
+    dr, dc = MOVE[direction]
+    return POS_TO_DIGIT.get((r + dr*step, c + dc*step))
+
+
+def shift_backward(result, direction, step=1):
+    """العكس الهندسي: س = الناتج مع عكس الاتجاه (نفس ص)."""
+    if result is None:
+        return None
+    r, c = KEYPAD[result]
+    dr, dc = MOVE[direction]
+    return POS_TO_DIGIT.get((r - dr*step, c - dc*step))
+
+
+def solve_s(result_plus, result_minus):
+    """الجبر: س+ص=أ ، س−ص=ب  ⟹  س=(أ+ب)/2 ، ص=(أ−ب)/2."""
+    return (result_plus + result_minus) / 2, (result_plus - result_minus) / 2
+
+
+def recover_sequence(digits, directions, step=1):
+    """تطبيق كامل: نحفظ النواتج ثم نسترجع الأصل."""
+    saved    = [shift_forward(d, dr, step) for d, dr in zip(digits, directions)]
+    restored = [shift_backward(r, dr, step) for r, dr in zip(saved, directions)]
+    return saved, restored
+
+
+# ============ الاختبار ============
+if __name__ == "__main__":
+    seq, dirs = "1580", "UDUD"
+
+    print("== الجدول الأمامي ==")
+    for d, dr in zip(seq, dirs):
+        print(f"من {d} باتجاه {dr}:", [shift_forward(d, dr, s) for s in (1, 2)])
+
+    saved, restored = recover_sequence(seq, dirs)
+    print("\nالمحفوظة :", saved)
+    print("المسترجعة:", restored)
+
+    # تحقق: الأرقام الصالحة فقط (ما خرج من اللوحة لا ناتج له)
+    valid = [(d, r) for d, r in zip(seq, restored) if r is not None]
+    print("تطابق الأصل:", all(d == r for d, r in valid), f"({len(valid)} أرقام صالحة)")
+
+    print("\n== الجبر: من ناتجين لنفس الرقم ==")
+    a, b = 8, 2                      # س+ص=8 ، س−ص=2
+    s, x = solve_s(a, b)
+    print(f"{a} و{b} → س={s}, ص={x} | تحقق: {s}+{x}={s+x}, {s}-{x}={s-x}")
+
+    # ملاحظة: الجبر يفترض تتابعاً حسابياً نقياً؛ الرقم 0 استثناء (8+3=11 وليس 0)
+    print("تنبيه: 0 خارج التتابع الحسابي — تعالجه الهندسة لا الجبر.")
+    
