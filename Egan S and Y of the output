@@ -1,0 +1,24 @@
+KEYPAD = {'1':(0,0),'2':(0,1),'3':(0,2),
+          '4':(1,0),'5':(1,1),'6':(1,2),
+          '7':(2,0),'8':(2,1),'9':(2,2),
+          '0':(3,1)}
+POS_TO_DIGIT = {v:k for k,v in KEYPAD.items()}
+MOVE = {'U':(-1,0),'D':(1,0),'L':(0,-1),'R':(0,1)}
+
+def shift_forward(digit, direction, step=1):      # س + ص
+    r,c = KEYPAD[digit]; dr,dc = MOVE[direction]
+    return POS_TO_DIGIT.get((r+dr*step, c+dc*step))
+
+def shift_backward(result, direction, step=1):    # س = الناتج ∓ ص
+    if result is None: return None
+    r,c = KEYPAD[result]; dr,dc = MOVE[direction]
+    return POS_TO_DIGIT.get((r-dr*step, c-dc*step))
+
+def solve_s(result_plus, result_minus):           # الجبر
+    return (result_plus+result_minus)/2, (result_plus-result_minus)/2
+
+def recover_sequence(digits, directions, step=1):
+    saved    = [shift_forward(d,dr,step) for d,dr in zip(digits,directions)]
+    restored = [shift_backward(r,dr,step) for r,dr in zip(saved,directions)]
+    return saved, restored
+    
